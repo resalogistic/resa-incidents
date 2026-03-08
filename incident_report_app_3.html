@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RESA Incidents">
+<meta name="theme-color" content="#D0021B">
+<title>RESA Logistic — Incidents</title>
+<link rel="manifest" href="data:application/json,{%22name%22:%22RESA%20Incidents%22,%22short_name%22:%22RESA%22,%22display%22:%22standalone%22,%22background_color%22:%22%230A0A0A%22,%22theme_color%22:%22%23D0021B%22}">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #D0021B;
+  --red-dim: rgba(208,2,27,0.12);
+  --red-border: rgba(208,2,27,0.3);
+  --bg: #0A0A09;
+  --surface: #111110;
+  --surface2: #1A1918;
+  --border: #2A2927;
+  --border2: #1E1D1B;
+  --white: #FAFAF8;
+  --gray-400: #9A9690;
+  --gray-600: #5A5753;
+  --mono: 'IBM Plex Mono', monospace;
+  --sans: 'IBM Plex Sans', sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; }
+
+body {
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--white);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ===== TOPBAR ===== */
+.topbar {
+  background: var(--red);
+  padding: calc(12px + var(--safe-top)) 20px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  z-index: 100;
+}
+.topbar-left { display: flex; flex-direction: column; gap: 1px; }
+.topbar-logo { font-family: var(--mono); font-weight: 700; font-size: 16px; letter-spacing: 0.12em; color: #fff; }
+.topbar-sub { font-family: var(--mono); font-size: 9px; letter-spacing: 0.18em; color: rgba(255,255,255,0.65); text-transform: uppercase; }
+.lang-switcher { display: flex; gap: 3px; background: rgba(0,0,0,0.2); border-radius: 4px; padding: 3px; }
+.lang-btn { background: transparent; border: none; color: rgba(255,255,255,0.5); font-family: var(--mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; padding: 4px 8px; border-radius: 2px; cursor: pointer; transition: all 0.15s; }
+.lang-btn.active { background: rgba(255,255,255,0.22); color: #fff; }
+
+/* ===== STEP NAV ===== */
+.step-nav {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+  scroll-behavior: smooth;
+}
+.step-nav::-webkit-scrollbar { display: none; }
+.step-tab {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 11px 16px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.18s;
+  white-space: nowrap;
+  position: relative;
+}
+.step-tab:hover { background: var(--surface2); }
+.step-tab.active { border-bottom-color: var(--red); background: var(--surface2); }
+.step-tab.done .step-dot { background: #22c55e; border-color: #22c55e; color: #fff; font-size: 9px; }
+.step-dot {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 9px; font-weight: 700;
+  color: var(--gray-400);
+  transition: all 0.18s;
+  flex-shrink: 0;
+}
+.step-tab.active .step-dot { border-color: var(--red); color: var(--red); background: var(--red-dim); }
+.step-label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gray-400); transition: color 0.18s; }
+.step-tab.active .step-label { color: var(--white); }
+.step-tab.done .step-label { color: var(--gray-400); }
+
+/* ===== MAIN SCROLL AREA ===== */
+.main {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ===== STEP PANELS ===== */
+.step-panel { display: none; padding: 20px 20px calc(20px + var(--safe-bottom)); max-width: 720px; margin: 0 auto; }
+.step-panel.active { display: block; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+.panel-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  color: var(--red);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+  margin-top: 4px;
+}
+.panel-heading {
+  font-family: var(--mono);
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  line-height: 1.2;
+}
+
+/* ===== CARDS ===== */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.card-header {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 16px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--gray-400);
+}
+.card-body { padding: 16px; }
+
+/* ===== FIELDS ===== */
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+.field:last-child { margin-bottom: 0; }
+.field label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gray-400); }
+.field input, .field textarea, .field select {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--white);
+  font-family: var(--mono);
+  font-size: 13px;
+  padding: 11px 13px;
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  width: 100%;
+  -webkit-appearance: none;
+}
+.field input:focus, .field textarea:focus, .field select:focus {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px rgba(208,2,27,0.1);
+}
+.field textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+
+/* ===== GRID ===== */
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.span2 { grid-column: span 2; }
+@media (max-width: 520px) { .g2, .g3 { grid-template-columns: 1fr; } .span2 { grid-column: span 1; } }
+
+/* ===== RADIO / CHECKBOX TILES ===== */
+.tile-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.tile {
+  flex: 1; min-width: 140px;
+  display: flex; align-items: center; gap: 9px;
+  padding: 11px 14px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: var(--bg);
+}
+.tile:hover { border-color: #3A3835; background: var(--surface2); }
+.tile.sel { border-color: var(--red); background: var(--red-dim); }
+.tile input { width: 14px; height: 14px; accent-color: var(--red); flex-shrink: 0; cursor: pointer; }
+.tile span { font-family: var(--mono); font-size: 11px; color: var(--gray-400); transition: color 0.15s; }
+.tile.sel span { color: var(--white); }
+
+/* ===== RESOLUTION CARDS ===== */
+.res-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.15s;
+  margin-bottom: 10px;
+  background: var(--bg);
+}
+.res-card:hover { border-color: #3A3835; }
+.res-card.sel { border-color: var(--red); background: var(--red-dim); }
+.res-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.res-card-head input { accent-color: var(--red); }
+.res-card-title { font-family: var(--mono); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; }
+.res-card-desc { font-size: 12px; color: var(--gray-400); line-height: 1.55; margin-left: 22px; }
+.cost-inline { display: flex; align-items: center; gap: 8px; margin: 12px 0 0 22px; }
+.cost-inline label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray-400); white-space: nowrap; }
+.cost-inline input { background: var(--bg); border: 1px solid var(--border); color: var(--white); font-family: var(--mono); font-size: 14px; padding: 8px 12px; border-radius: 6px; outline: none; width: 130px; transition: border-color 0.15s; }
+.cost-inline input:focus { border-color: var(--red); }
+.cost-inline .sym { font-family: var(--mono); font-size: 16px; color: var(--gray-400); }
+
+/* ===== PHOTO UPLOAD ===== */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  padding: 28px 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-bottom: 12px;
+}
+.drop-zone:hover, .drop-zone.drag { border-color: var(--red); background: var(--red-dim); }
+.drop-icon { font-size: 32px; margin-bottom: 8px; }
+.drop-title { font-family: var(--mono); font-size: 12px; color: var(--white); margin-bottom: 4px; }
+.drop-sub { font-family: var(--mono); font-size: 10px; color: var(--gray-400); }
+.photo-grid-wrap { margin-bottom: 10px; }
+.photo-grid-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray-400); margin-bottom: 8px; }
+.photo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo-thumb {
+  position: relative; width: 80px; height: 80px;
+  border: 1px solid var(--border); border-radius: 6px; overflow: hidden; cursor: pointer;
+  transition: border-color 0.15s;
+}
+.photo-thumb:hover { border-color: var(--red); }
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.photo-del {
+  position: absolute; top: 3px; right: 3px;
+  background: rgba(0,0,0,0.8); border: none; color: #fff;
+  width: 18px; height: 18px; border-radius: 50%; cursor: pointer;
+  font-size: 11px; display: flex; align-items: center; justify-content: center;
+}
+.photo-name { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.65); padding: 2px 4px; font-family: var(--mono); font-size: 7px; color: rgba(255,255,255,0.7); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===== LEGAL BLOCK ===== */
+.legal-block { background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; padding: 14px 16px; }
+.legal-block p { font-size: 10px; color: var(--gray-600); line-height: 1.65; margin-bottom: 5px; }
+.legal-block p:last-child { margin-bottom: 0; }
+.legal-block strong { color: var(--gray-400); }
+
+/* ===== DIVIDER ===== */
+hr.div { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+/* ===== STATUS BAR ===== */
+.status {
+  display: none; align-items: center; gap: 10px;
+  padding: 12px 16px; border-radius: 6px; margin-bottom: 14px;
+  font-family: var(--mono); font-size: 11px;
+}
+.status.show { display: flex; }
+.status.loading { background: rgba(90,87,83,0.15); border: 1px solid var(--border); color: var(--gray-400); }
+.status.success { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #22c55e; }
+.status.error { background: rgba(208,2,27,0.1); border: 1px solid var(--red-border); color: #ff4455; }
+.spin { width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.15); border-top-color: var(--white); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ===== BOTTOM NAV ===== */
+.bottom-nav {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 12px 20px calc(12px + var(--safe-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.btn-back {
+  background: transparent; border: 1px solid var(--border); color: var(--gray-400);
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 12px 20px; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.btn-back:hover { border-color: var(--gray-400); color: var(--white); }
+.btn-back:disabled { opacity: 0.3; cursor: not-allowed; }
+.btn-next {
+  background: var(--red); color: #fff; border: none;
+  font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 12px 24px; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px; flex: 1; justify-content: center;
+}
+.btn-next:hover { background: #b5011a; }
+.btn-next:disabled { background: #3A3835; cursor: not-allowed; }
+.btn-send {
+  background: var(--red); color: #fff; border: none;
+  font-family: var(--mono); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 14px 28px; border-radius: 6px; cursor: pointer; transition: all 0.15s;
+  display: flex; align-items: center; gap: 8px; flex: 1; justify-content: center;
+}
+.btn-send:hover { background: #b5011a; }
+.btn-send:disabled { background: #3A3835; cursor: not-allowed; }
+.step-counter { font-family: var(--mono); font-size: 10px; color: var(--gray-600); white-space: nowrap; }
+
+/* ===== PROGRESS ===== */
+.progress-track { height: 2px; background: var(--border); flex-shrink: 0; }
+.progress-fill { height: 100%; background: var(--red); transition: width 0.35s ease; }
+
+/* ===== SUMMARY ===== */
+.summary-row { display: flex; justify-content: space-between; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border2); gap: 12px; }
+.summary-row:last-child { border-bottom: none; }
+.summary-key { font-family: var(--mono); font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray-600); flex-shrink: 0; min-width: 120px; }
+.summary-val { font-family: var(--mono); font-size: 11px; color: var(--white); text-align: right; word-break: break-word; }
+.summary-val.ok { color: #22c55e; }
+.summary-val.empty { color: var(--gray-600); font-style: italic; }
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 3px; font-family: var(--mono); font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; }
+.badge-red { background: var(--red-dim); border: 1px solid var(--red-border); color: var(--red); }
+.badge-green { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #22c55e; }
+
+/* ===== MODAL ===== */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 500; display: flex; align-items: center; justify-content: center; padding: 20px; }
+.modal { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; max-width: 500px; width: 100%; padding: 28px; }
+.modal-tag { font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; color: var(--red); margin-bottom: 10px; }
+.modal-title { font-family: var(--mono); font-size: 22px; font-weight: 700; margin-bottom: 14px; }
+.modal-desc { font-size: 13px; color: var(--gray-400); line-height: 1.6; margin-bottom: 18px; }
+.modal-subject { background: var(--bg); border: 1px solid var(--border2); border-radius: 5px; padding: 12px; margin-bottom: 20px; }
+.modal-subject-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--gray-600); margin-bottom: 4px; }
+.modal-subject-val { font-family: var(--mono); font-size: 11px; color: var(--white); }
+.modal-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.modal-btns a, .modal-btns button { font-family: var(--mono); font-size: 11px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; padding: 11px 18px; border-radius: 5px; cursor: pointer; text-decoration: none; border: 1px solid var(--border); color: var(--gray-400); background: transparent; transition: all 0.15s; }
+.modal-btns .btn-primary-modal { background: var(--red); color: #fff; border-color: var(--red); }
+.modal-btns .btn-primary-modal:hover { background: #b5011a; }
+.modal-btns button:hover { border-color: var(--gray-400); color: var(--white); }
+
+/* ===== VIEWER MODAL ===== */
+.viewer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.95); z-index: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; }
+.viewer-img { max-width: 92vw; max-height: 75vh; object-fit: contain; border-radius: 6px; }
+.viewer-btns { display: flex; gap: 8px; margin-top: 16px; }
+.viewer-btn { background: var(--surface2); border: 1px solid var(--border); color: var(--white); font-family: var(--mono); font-size: 10px; padding: 8px 14px; border-radius: 5px; cursor: pointer; transition: all 0.15s; }
+.viewer-btn.del { background: var(--red-dim); border-color: var(--red-border); color: var(--red); }
+.viewer-btn:hover { border-color: var(--gray-400); }
+.viewer-name { font-family: var(--mono); font-size: 10px; color: var(--gray-400); margin-top: 10px; }
+
+/* ===== MISC ===== */
+.tag-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo">RESA LOGISTIC</div>
+    <div class="topbar-sub" id="topbarSub">Sistema de Gestió d'Incidències</div>
+  </div>
+  <div class="lang-switcher">
+    <button class="lang-btn active" onclick="setLang('ca')" id="lb-ca">CA</button>
+    <button class="lang-btn" onclick="setLang('es')" id="lb-es">ES</button>
+    <button class="lang-btn" onclick="setLang('en')" id="lb-en">EN</button>
+  </div>
+</div>
+
+<!-- PROGRESS -->
+<div class="progress-track"><div class="progress-fill" id="progressFill" style="width:14%"></div></div>
+
+<!-- STEP NAV -->
+<nav class="step-nav" id="stepNav">
+  <div class="step-tab active" onclick="goTo(0)" id="tab0"><div class="step-dot" id="dot0">1</div><span class="step-label" data-i="navS1">Localització</span></div>
+  <div class="step-tab" onclick="goTo(1)" id="tab1"><div class="step-dot" id="dot1">2</div><span class="step-label" data-i="navS2">Client</span></div>
+  <div class="step-tab" onclick="goTo(2)" id="tab2"><div class="step-dot" id="dot2">3</div><span class="step-label" data-i="navS3">Conductor</span></div>
+  <div class="step-tab" onclick="goTo(3)" id="tab3"><div class="step-dot" id="dot3">4</div><span class="step-label" data-i="navS4">Incident</span></div>
+  <div class="step-tab" onclick="goTo(4)" id="tab4"><div class="step-dot" id="dot4">5</div><span class="step-label" data-i="navS5">Danys</span></div>
+  <div class="step-tab" onclick="goTo(5)" id="tab5"><div class="step-dot" id="dot5">6</div><span class="step-label" data-i="navS6">Resolució</span></div>
+  <div class="step-tab" onclick="goTo(6)" id="tab6"><div class="step-dot" id="dot6">7</div><span class="step-label" data-i="navS7">Email</span></div>
+  <div class="step-tab" onclick="goTo(7)" id="tab7"><div class="step-dot" id="dot7">✓</div><span class="step-label" data-i="navS8">Resum</span></div>
+</nav>
+
+<!-- MAIN -->
+<div class="main" id="mainScroll">
+
+  <!-- STEP 0: LOCALITZACIÓ -->
+  <div class="step-panel active" id="panel0">
+    <div class="panel-title" data-i="s1tag">01 — Localització</div>
+    <div class="panel-heading" data-i="s1head">On i quan?</div>
+    <div class="card">
+      <div class="card-header" data-i="s1card1">Espai Firal</div>
+      <div class="card-body">
+        <div class="g3">
+          <div class="field"><label data-i="lHall">Hall</label><input id="hall" type="text" placeholder="5"></div>
+          <div class="field"><label data-i="lStand">Stand</label><input id="stand" type="text" placeholder="A-23"></div>
+          <div class="field span2"><label data-i="lEvent">Esdeveniment</label><input id="event" type="text" placeholder="Mobile World Congress 2026"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header" data-i="s1card2">Data i Hora</div>
+      <div class="card-body">
+        <div class="g2">
+          <div class="field"><label data-i="lDate">Data</label><input id="date" type="date"></div>
+          <div class="field"><label data-i="lHour">Hora</label><input id="hour" type="time"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 1: CLIENT -->
+  <div class="step-panel" id="panel1">
+    <div class="panel-title" data-i="s2tag">02 — Client</div>
+    <div class="panel-heading" data-i="s2head">Dades del client</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="field"><label data-i="lCompany">Empresa</label><input id="company" type="text" placeholder="Nom de l'empresa"></div>
+        <div class="g2">
+          <div class="field"><label data-i="lVat">NIF / VAT</label><input id="vat" type="text" placeholder="B12345678"></div>
+          <div class="field"><label data-i="lPhone">Telèfon</label><input id="phone" type="tel" placeholder="+34 600 000 000"></div>
+        </div>
+        <div class="field"><label data-i="lClientEmail">Email del client</label><input id="clientEmail" type="email" placeholder="client@empresa.com" oninput="document.getElementById('recipientEmail').value=this.value"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 2: CONDUCTOR -->
+  <div class="step-panel" id="panel2">
+    <div class="panel-title" data-i="s3tag">03 — Conductor</div>
+    <div class="panel-heading" data-i="s3head">Conductor de carretilla</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="field"><label data-i="lDriverName">Nom del conductor</label><input id="driverName" type="text" placeholder="Nom i cognoms"></div>
+        <hr class="div">
+        <div class="field" style="margin-bottom:10px"><label id="lPhotosSection" data-i="lPhotos">Fotografies de l'incident</label></div>
+        <div class="drop-zone" id="dropZone" onclick="document.getElementById('photoInput').click()"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="handleDrop(event)">
+          <div class="drop-icon">📷</div>
+          <div class="drop-title" data-i="dropTitle">Adjuntar fotos de l'incident</div>
+          <div class="drop-sub" data-i="dropSub">Toca o arrossega · JPG, PNG, WEBP</div>
+          <input type="file" id="photoInput" multiple accept="image/*" style="display:none" onchange="handlePhotoSelect(this.files)">
+        </div>
+        <div id="photoGridWrap" style="display:none" class="photo-grid-wrap">
+          <div class="photo-grid-label"><span data-i="photosAttached">Fotos adjuntes</span> (<span id="photoCount">0</span>)</div>
+          <div class="photo-grid" id="photoThumbs"></div>
+        </div>
+        <label class="tile" id="photosLabel" style="margin-top:8px">
+          <input type="checkbox" id="photos" onchange="this.closest('.tile').classList.toggle('sel',this.checked)">
+          <span data-i="photosConfirm">Confirmo que existeixen fotos de l'incident</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 3: INCIDENT -->
+  <div class="step-panel" id="panel3">
+    <div class="panel-title" data-i="s4tag">04 — Incident</div>
+    <div class="panel-heading" data-i="s4head">Descripció de l'incident</div>
+    <div class="card">
+      <div class="card-header" data-i="lMoment">Moment de l'incident</div>
+      <div class="card-body">
+        <div class="tile-group">
+          <label class="tile" id="t_loading" onclick="selectR('incident_type','loading',['t_loading','t_positioning'])">
+            <input type="radio" name="incident_type" value="loading"><span data-i="typeLoading">Durant càrrega/descàrrega del vehicle</span>
+          </label>
+          <label class="tile" id="t_positioning" onclick="selectR('incident_type','positioning',['t_loading','t_positioning'])">
+            <input type="radio" name="incident_type" value="positioning"><span data-i="typePositioning">Posicionament del material al stand</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header" data-i="lCause">Causa</div>
+      <div class="card-body">
+        <div class="tile-group">
+          <label class="tile" id="t_collision" onclick="selectR('cause','collision',['t_collision','t_dropped'])">
+            <input type="radio" name="cause" value="collision"><span data-i="causeCollision">Col·lisió / Impacte</span>
+          </label>
+          <label class="tile" id="t_dropped" onclick="selectR('cause','dropped',['t_collision','t_dropped'])">
+            <input type="radio" name="cause" value="dropped"><span data-i="causeDropped">Càrrega caiguda</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="field" style="margin-bottom:0"><label data-i="lDescription">Descripció detallada</label><textarea id="description" placeholder="Descriure els fets de l'incident..." rows="4"></textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 4: DANYS -->
+  <div class="step-panel" id="panel4">
+    <div class="panel-title" data-i="s5tag">05 — Danys</div>
+    <div class="panel-heading" data-i="s5head">Danys materials</div>
+    <div class="card">
+      <div class="card-header" data-i="lCondition">Condició de la mercaderia</div>
+      <div class="card-body">
+        <div class="tile-group">
+          <label class="tile" id="t_functional" onclick="selectR('condition','functional',['t_functional','t_total_loss'])">
+            <input type="radio" name="condition" value="functional"><span data-i="condFunctional">Funcional</span>
+          </label>
+          <label class="tile" id="t_total_loss" onclick="selectR('condition','total_loss',['t_functional','t_total_loss'])">
+            <input type="radio" name="condition" value="total_loss"><span data-i="condTotalLoss">Pèrdua total</span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="field"><label data-i="lDamageDesc">Descripció dels danys</label><textarea id="damageDescription" placeholder="Descriure els danys observats..." rows="3"></textarea></div>
+        <hr class="div">
+        <div class="field" style="margin-bottom:0">
+          <label data-i="lApproxCost">Cost aproximat dels danys</label>
+          <div style="display:flex;align-items:center;gap:8px;max-width:200px">
+            <input type="number" id="approxCost" placeholder="0.00" min="0" step="0.01" style="font-size:15px;padding:11px 13px">
+            <span style="font-family:var(--mono);font-size:20px;color:var(--gray-400)">€</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 5: RESOLUCIÓ -->
+  <div class="step-panel" id="panel5">
+    <div class="panel-title" data-i="s6tag">06 — Resolució</div>
+    <div class="panel-heading" data-i="s6head">Com es resol?</div>
+    <div class="res-card" id="rc_reimbursement" onclick="selectRes('reimbursement')">
+      <div class="res-card-head"><input type="radio" name="resolution" value="reimbursement"><span class="res-card-title" data-i="resReimbTitle">Reemborsament</span></div>
+      <div class="res-card-desc" data-i="resReimbDesc">El client sol·licita el reemborsament dels costos de reparació. S'haurà de proporcionar la factura comercial original en un termini màxim de 10 dies naturals.</div>
+      <div class="cost-inline" id="costRow" style="display:none">
+        <label data-i="lCostEstimate">Cost estimat:</label>
+        <input type="number" id="estimatedCost" placeholder="0.00" min="0" step="0.01">
+        <span class="sym">€</span>
+      </div>
+    </div>
+    <div class="res-card" id="rc_resa_repair" onclick="selectRes('resa_repair')">
+      <div class="res-card-head"><input type="radio" name="resolution" value="resa_repair"><span class="res-card-title" data-i="resRepairTitle">Reparació RESA</span></div>
+      <div class="res-card-desc" data-i="resRepairDesc">El client accepta que RESA Logistic realitzi les reparacions, renunciant a qualsevol compensació econòmica posterior.</div>
+    </div>
+  </div>
+
+  <!-- STEP 6: EMAIL -->
+  <div class="step-panel" id="panel6">
+    <div class="panel-title" data-i="s7tag">07 — Email</div>
+    <div class="panel-heading" data-i="s7head">Enviament de l'informe</div>
+    <div class="card">
+      <div class="card-body">
+        <div class="g2">
+          <div class="field"><label data-i="lSenderEmail">Remitent (RESA)</label><input id="senderEmail" type="email" value="jsalafranca@rxl.es"></div>
+          <div class="field"><label data-i="lRecipientEmail">Destinatari (Client)</label><input id="recipientEmail" type="email" placeholder="—" readonly style="color:var(--gray-400)"></div>
+        </div>
+        <div class="field" style="margin-bottom:0"><label data-i="lEmailMsg">Missatge addicional (opcional)</label><textarea id="emailMessage" placeholder="Afegir un missatge personalitzat..." rows="3"></textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 7: RESUM -->
+  <div class="step-panel" id="panel7">
+    <div class="panel-title" data-i="s8tag">08 — Revisió</div>
+    <div class="panel-heading" data-i="s8head">Revisar i enviar</div>
+
+    <div id="statusBar" class="status"><div class="spin" id="statusSpin"></div><span id="statusText"></span></div>
+
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-header" data-i="summLoc">Localització</div>
+      <div class="card-body" id="summ0"></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-header" data-i="summClient">Client</div>
+      <div class="card-body" id="summ1"></div>
+    </div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="card-header" data-i="summIncident">Incident i Danys</div>
+      <div class="card-body" id="summ2"></div>
+    </div>
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-header" data-i="summResolution">Resolució</div>
+      <div class="card-body" id="summ3"></div>
+    </div>
+
+    <div class="legal-block" id="legalBlock"></div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- BOTTOM NAV -->
+<div class="bottom-nav">
+  <button class="btn-back" id="btnBack" onclick="goPrev()" disabled>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+    <span data-i="btnBack">Enrere</span>
+  </button>
+  <span class="step-counter" id="stepCounter">1 / 8</span>
+  <button class="btn-next" id="btnNext" onclick="goNext()">
+    <span data-i="btnNext">Següent</span>
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+  </button>
+</div>
+
+<script>
+// ===================== i18n =====================
+const TR = {
+  ca: {
+    topbarSub:"Sistema de Gestió d'Incidències",
+    navS1:"Localització",navS2:"Client",navS3:"Conductor",navS4:"Incident",navS5:"Danys",navS6:"Resolució",navS7:"Email",navS8:"Resum",
+    s1tag:"01 — Localització",s1head:"On i quan?",s1card1:"Espai Firal",s1card2:"Data i Hora",
+    s2tag:"02 — Client",s2head:"Dades del client",
+    s3tag:"03 — Conductor",s3head:"Conductor de carretilla",
+    s4tag:"04 — Incident",s4head:"Descripció de l'incident",
+    s5tag:"05 — Danys",s5head:"Danys materials",
+    s6tag:"06 — Resolució",s6head:"Com es resol?",
+    s7tag:"07 — Email",s7head:"Enviament de l'informe",
+    s8tag:"08 — Revisió",s8head:"Revisar i enviar",
+    lHall:"Hall",lStand:"Stand",lEvent:"Esdeveniment",lDate:"Data",lHour:"Hora",
+    lCompany:"Empresa",lVat:"NIF / VAT",lPhone:"Telèfon",lClientEmail:"Email del client",
+    lDriverName:"Nom del conductor",lPhotos:"Fotografies de l'incident",
+    dropTitle:"Adjuntar fotos de l'incident",dropSub:"Toca o arrossega · JPG, PNG, WEBP",
+    photosAttached:"Fotos adjuntes",photosConfirm:"Confirmo que existeixen fotos de l'incident",
+    lMoment:"Moment de l'incident",lCause:"Causa",lDescription:"Descripció detallada",
+    typeLoading:"Durant càrrega/descàrrega del vehicle",typePositioning:"Posicionament del material al stand",
+    causeCollision:"Col·lisió / Impacte",causeDropped:"Càrrega caiguda",
+    lCondition:"Condició de la mercaderia",lDamageDesc:"Descripció dels danys",lApproxCost:"Cost aproximat dels danys",
+    condFunctional:"Funcional",condTotalLoss:"Pèrdua total",
+    resReimbTitle:"Reemborsament",resRepairTitle:"Reparació RESA",
+    resReimbDesc:"El client sol·licita el reemborsament dels costos de reparació. S'haurà de proporcionar la factura comercial original en un termini màxim de 10 dies naturals.",
+    resRepairDesc:"El client accepta que RESA Logistic realitzi les reparacions, renunciant a qualsevol compensació econòmica posterior.",
+    lCostEstimate:"Cost estimat:",
+    lSenderEmail:"Remitent (RESA)",lRecipientEmail:"Destinatari (Client)",lEmailMsg:"Missatge addicional (opcional)",
+    summLoc:"Localització",summClient:"Client",summIncident:"Incident i Danys",summResolution:"Resolució",
+    btnBack:"Enrere",btnNext:"Següent",btnPreview:"Previsualitzar",btnSend:"Generar i Enviar",btnReset:"Nova incidència",
+    errRequired:"Omple els camps obligatoris: Empresa, Email del client i Conductor.",
+    errNoEmail:"Introdueix l'email del client al pas 2.",
+    statusPreparing:"Preparant l'informe...",
+    modalTag:"// INFORME PREPARAT",modalDone:"✓ Tot llest!",
+    modalDesc:"Informe per a <strong>{company}</strong> generat.<br>S'obrirà el client de correu per enviar a <strong>{email}</strong>",
+    modalSubjectLabel:"ASSUMPTE:",btnOpenMail:"Obrir Correu",btnClose:"Tancar",
+    confirmReset:"Reiniciar el formulari?",
+    emailSubject:"Informe d'Incidència — {company} — {event} — {date}",
+    legal:[
+      {t:"NATURALESA I RESPONSABILITAT:",d:"Aquest informe s'emet amb finalitats estrictament informatives i tècniques per documentar els fets declarats. No constitueix una admissió de responsabilitat civil, reconeixement de deute ni cap compromís financer per part de RESA LOGISTIC."},
+      {t:"VALIDACIÓ EXPERTA:",d:"Qualsevol reclamació per danys estarà subjecta a la posterior validació tècnica i pericial del departament pertinent o de la companyia d'assegurances."},
+      {t:"REQUISIT DE DOCUMENTACIÓ:",d:"El reclamant haurà de proporcionar totes les factures comercials originals i la documentació necessària. S'estableix un termini màxim de 15 dies naturals."},
+      {t:"RESOLUCIÓ FINAL:",d:"L'acceptació per part del client d'una reparació realitzada per RESA LOGISTIC constitueix una renúncia expressa i irrevocable a qualsevol reclamació posterior."},
+      {t:"TRANSMISSIÓ DE LA PROPIETAT:",d:"Si el producte no es pot reparar, el client ha de lliurar-lo a RESA LOGISTIC com a requisit previ obligatori per processar qualsevol crèdit o reemborsament."},
+      {t:"PRIVACITAT (RGPD):",d:"RESA LOGISTIC tractarà les dades personals per a la gestió d'incidents i assegurances. Podeu exercir els vostres drets a Jsalafranca@rxl.es"},
+    ]
+  },
+  es: {
+    topbarSub:"Sistema de Gestión de Incidencias",
+    navS1:"Localización",navS2:"Cliente",navS3:"Conductor",navS4:"Incidente",navS5:"Daños",navS6:"Resolución",navS7:"Email",navS8:"Resumen",
+    s1tag:"01 — Localización",s1head:"¿Dónde y cuándo?",s1card1:"Espacio Ferial",s1card2:"Fecha y Hora",
+    s2tag:"02 — Cliente",s2head:"Datos del cliente",
+    s3tag:"03 — Conductor",s3head:"Conductor de carretilla",
+    s4tag:"04 — Incidente",s4head:"Descripción del incidente",
+    s5tag:"05 — Daños",s5head:"Daños materiales",
+    s6tag:"06 — Resolución",s6head:"¿Cómo se resuelve?",
+    s7tag:"07 — Email",s7head:"Envío del informe",
+    s8tag:"08 — Revisión",s8head:"Revisar y enviar",
+    lHall:"Hall",lStand:"Stand",lEvent:"Evento",lDate:"Fecha",lHour:"Hora",
+    lCompany:"Empresa",lVat:"NIF / VAT",lPhone:"Teléfono",lClientEmail:"Email del cliente",
+    lDriverName:"Nombre del conductor",lPhotos:"Fotografías del incidente",
+    dropTitle:"Adjuntar fotos del incidente",dropSub:"Toca o arrastra · JPG, PNG, WEBP",
+    photosAttached:"Fotos adjuntas",photosConfirm:"Confirmo que existen fotos del incidente",
+    lMoment:"Momento del incidente",lCause:"Causa",lDescription:"Descripción detallada",
+    typeLoading:"Durante carga/descarga del vehículo",typePositioning:"Posicionamiento del material en el stand",
+    causeCollision:"Colisión / Impacto",causeDropped:"Carga caída",
+    lCondition:"Condición de la mercancía",lDamageDesc:"Descripción de los daños",lApproxCost:"Coste aproximado de los daños",
+    condFunctional:"Funcional",condTotalLoss:"Pérdida total",
+    resReimbTitle:"Reembolso",resRepairTitle:"Reparación RESA",
+    resReimbDesc:"El cliente solicita el reembolso de los costes de reparación. Se deberá proporcionar la factura comercial original en un plazo máximo de 10 días naturales.",
+    resRepairDesc:"El cliente acepta que RESA Logistic realice las reparaciones, renunciando a cualquier compensación económica posterior.",
+    lCostEstimate:"Coste estimado:",
+    lSenderEmail:"Remitente (RESA)",lRecipientEmail:"Destinatario (Cliente)",lEmailMsg:"Mensaje adicional (opcional)",
+    summLoc:"Localización",summClient:"Cliente",summIncident:"Incidente y Daños",summResolution:"Resolución",
+    btnBack:"Atrás",btnNext:"Siguiente",btnPreview:"Previsualizar",btnSend:"Generar y Enviar",btnReset:"Nueva incidencia",
+    errRequired:"Rellena los campos obligatorios: Empresa, Email del cliente y Conductor.",
+    errNoEmail:"Introduce el email del cliente en el paso 2.",
+    statusPreparing:"Preparando el informe...",
+    modalTag:"// INFORME PREPARADO",modalDone:"✓ ¡Todo listo!",
+    modalDesc:"Informe para <strong>{company}</strong> generado.<br>Se abrirá el cliente de correo para enviar a <strong>{email}</strong>",
+    modalSubjectLabel:"ASUNTO:",btnOpenMail:"Abrir Correo",btnClose:"Cerrar",
+    confirmReset:"¿Reiniciar el formulario?",
+    emailSubject:"Informe de Incidencia — {company} — {event} — {date}",
+    legal:[
+      {t:"NATURALEZA Y RESPONSABILIDAD:",d:"Este informe se emite con finalidades estrictamente informativas y técnicas. No constituye una admisión de responsabilidad civil, reconocimiento de deuda ni compromiso financiero por parte de RESA LOGISTIC."},
+      {t:"VALIDACIÓN EXPERTA:",d:"Cualquier reclamación por daños estará sujeta a la posterior validación técnica y pericial por parte del departamento pertinente o de la compañía de seguros."},
+      {t:"REQUISITO DE DOCUMENTACIÓN:",d:"El reclamante deberá proporcionar todas las facturas comerciales originales y la documentación necesaria. Plazo máximo de 15 días naturales."},
+      {t:"RESOLUCIÓN FINAL:",d:"La aceptación por parte del cliente de una reparación realizada por RESA LOGISTIC constituye una renuncia expresa e irrevocable a cualquier reclamación posterior."},
+      {t:"TRANSMISIÓN DE LA PROPIEDAD:",d:"Si el producto no puede ser reparado, el cliente debe entregarlo a RESA LOGISTIC como requisito previo para tramitar cualquier crédito o reembolso."},
+      {t:"PRIVACIDAD (RGPD):",d:"RESA LOGISTIC tratará los datos personales para la gestión de incidentes y seguros. Puede ejercer sus derechos en Jsalafranca@rxl.es"},
+    ]
+  },
+  en: {
+    topbarSub:"Incident Management System",
+    navS1:"Location",navS2:"Client",navS3:"Driver",navS4:"Incident",navS5:"Damage",navS6:"Resolution",navS7:"Email",navS8:"Summary",
+    s1tag:"01 — Location",s1head:"Where & when?",s1card1:"Venue",s1card2:"Date & Time",
+    s2tag:"02 — Client",s2head:"Client details",
+    s3tag:"03 — Driver",s3head:"Forklift driver",
+    s4tag:"04 — Incident",s4head:"Incident description",
+    s5tag:"05 — Damage",s5head:"Material damage",
+    s6tag:"06 — Resolution",s6head:"How is it resolved?",
+    s7tag:"07 — Email",s7head:"Send report",
+    s8tag:"08 — Review",s8head:"Review & send",
+    lHall:"Hall",lStand:"Stand",lEvent:"Event",lDate:"Date",lHour:"Time",
+    lCompany:"Company",lVat:"NIF / VAT",lPhone:"Phone",lClientEmail:"Client email",
+    lDriverName:"Driver name",lPhotos:"Incident photographs",
+    dropTitle:"Attach incident photos",dropSub:"Tap or drag · JPG, PNG, WEBP",
+    photosAttached:"Attached photos",photosConfirm:"I confirm incident photos exist",
+    lMoment:"Moment of incident",lCause:"Cause",lDescription:"Detailed description",
+    typeLoading:"During vehicle loading/unloading",typePositioning:"Positioning material at stand",
+    causeCollision:"Collision / Impact",causeDropped:"Dropped load",
+    lCondition:"Condition of goods",lDamageDesc:"Damage description",lApproxCost:"Approximate cost of damage",
+    condFunctional:"Functional",condTotalLoss:"Total loss",
+    resReimbTitle:"Reimbursement",resRepairTitle:"RESA Repair",
+    resReimbDesc:"The client requests reimbursement of repair costs. The original commercial invoice must be provided within 10 calendar days.",
+    resRepairDesc:"The client agrees for RESA Logistic to carry out the repairs, waiving any subsequent financial compensation.",
+    lCostEstimate:"Estimated cost:",
+    lSenderEmail:"Sender (RESA)",lRecipientEmail:"Recipient (Client)",lEmailMsg:"Additional message (optional)",
+    summLoc:"Location",summClient:"Client",summIncident:"Incident & Damage",summResolution:"Resolution",
+    btnBack:"Back",btnNext:"Next",btnPreview:"Preview",btnSend:"Generate & Send",btnReset:"New incident",
+    errRequired:"Fill in required fields: Company, Client email and Driver.",
+    errNoEmail:"Enter the client email in step 2.",
+    statusPreparing:"Preparing the report...",
+    modalTag:"// REPORT READY",modalDone:"✓ All done!",
+    modalDesc:"Report for <strong>{company}</strong> generated.<br>Your email client will open to send to <strong>{email}</strong>",
+    modalSubjectLabel:"SUBJECT:",btnOpenMail:"Open Email",btnClose:"Close",
+    confirmReset:"Reset the form?",
+    emailSubject:"Incident Report — {company} — {event} — {date}",
+    legal:[
+      {t:"NATURE AND LIABILITY:",d:"This report is issued for strictly informational and technical purposes to document the declared facts. It does not constitute an admission of civil liability, acknowledgment of debt, or any financial commitment by RESA LOGISTIC."},
+      {t:"EXPERT VALIDATION:",d:"Any claim for damages is subject to subsequent technical and expert validation by the relevant department or insurance company."},
+      {t:"DOCUMENTATION REQUIREMENT:",d:"The claimant must provide all original commercial invoices and necessary documentation. A maximum period of 15 calendar days is established."},
+      {t:"FINAL RESOLUTION:",d:"The client's acceptance of a repair performed by RESA LOGISTIC constitutes an express and irrevocable waiver of any subsequent claim regarding these facts."},
+      {t:"TRANSFER OF PROPERTY:",d:"If the product cannot be repaired, the client must deliver it to RESA LOGISTIC as a mandatory prerequisite to process any credit or refund."},
+      {t:"PRIVACY (GDPR):",d:"RESA LOGISTIC will process personal data for incident management and insurance purposes. You may exercise your rights at Jsalafranca@rxl.es"},
+    ]
+  }
+};
+
+let lang = 'ca';
+const t = k => TR[lang][k] || TR.ca[k] || k;
+
+function setLang(l) {
+  lang = l;
+  ['ca','es','en'].forEach(x => document.getElementById('lb-'+x).classList.toggle('active', x===l));
+  applyTranslations();
+  buildSummary();
+}
+
+function applyTranslations() {
+  const T = TR[lang];
+  document.getElementById('topbarSub').textContent = T.topbarSub;
+  document.querySelectorAll('[data-i]').forEach(el => {
+    const k = el.getAttribute('data-i');
+    if (T[k] !== undefined) el.textContent = T[k];
+  });
+  // Legal block
+  const lb = document.getElementById('legalBlock');
+  if (lb) lb.innerHTML = T.legal.map(c => `<p><strong>${c.t}</strong> ${c.d}</p>`).join('');
+  // Bottom buttons
+  document.querySelector('#btnBack [data-i]').textContent = T.btnBack;
+  document.querySelector('#btnNext [data-i]').textContent = currentStep === TOTAL-1 ? T.btnSend : T.btnNext;
+  updateNav();
+}
+
+// ===================== STEPS =====================
+const TOTAL = 8;
+let currentStep = 0;
+
+function goTo(step) {
+  document.getElementById('panel'+currentStep).classList.remove('active');
+  document.getElementById('tab'+currentStep).classList.remove('active');
+  currentStep = step;
+  document.getElementById('panel'+currentStep).classList.add('active');
+  document.getElementById('tab'+currentStep).classList.add('active');
+  document.getElementById('mainScroll').scrollTop = 0;
+  // Scroll tab into view
+  document.getElementById('tab'+step).scrollIntoView({behavior:'smooth', block:'nearest', inline:'center'});
+  updateNav();
+  if (step === TOTAL-1) buildSummary();
+}
+
+function goNext() {
+  if (currentStep < TOTAL-1) goTo(currentStep+1);
+  else submitForm();
+}
+function goPrev() {
+  if (currentStep > 0) goTo(currentStep-1);
+}
+
+function updateNav() {
+  const T = TR[lang];
+  document.getElementById('btnBack').disabled = currentStep === 0;
+  const isLast = currentStep === TOTAL-1;
+  const btnNext = document.getElementById('btnNext');
+  btnNext.className = isLast ? 'btn-send' : 'btn-next';
+  btnNext.innerHTML = isLast
+    ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> ${T.btnSend}`
+    : `${T.btnNext} <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>`;
+  document.getElementById('stepCounter').textContent = `${currentStep+1} / ${TOTAL}`;
+  document.getElementById('progressFill').style.width = ((currentStep+1)/TOTAL*100)+'%';
+  // Mark done tabs
+  for (let i=0; i<TOTAL; i++) {
+    const tab = document.getElementById('tab'+i);
+    const dot = document.getElementById('dot'+i);
+    if (i < currentStep) { tab.classList.add('done'); dot.textContent = '✓'; }
+    else { tab.classList.remove('done'); dot.textContent = i+1; }
+  }
+}
+
+// ===================== RADIO =====================
+function selectR(name, val, ids) {
+  document.querySelector(`input[name="${name}"][value="${val}"]`).checked = true;
+  ids.forEach(id => document.getElementById(id).classList.toggle('sel', id === 't_'+val));
+}
+
+function selectRes(val) {
+  document.querySelector(`input[name="resolution"][value="${val}"]`).checked = true;
+  ['rc_reimbursement','rc_resa_repair'].forEach(id => {
+    document.getElementById(id).classList.toggle('sel', id === 'rc_'+val);
+  });
+  document.getElementById('costRow').style.display = val==='reimbursement' ? 'flex' : 'none';
+}
+
+// ===================== PHOTOS =====================
+let photos = [];
+
+function handlePhotoSelect(files) { Array.from(files).forEach(addPhoto); }
+function handleDrop(e) {
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag');
+  Array.from(e.dataTransfer.files).filter(f=>f.type.startsWith('image/')).forEach(addPhoto);
+}
+function addPhoto(file) {
+  const r = new FileReader();
+  r.onload = e => {
+    photos.push({name:file.name, url:e.target.result});
+    renderPhotos();
+    document.getElementById('photos').checked = true;
+    document.getElementById('photosLabel').classList.add('sel');
+  };
+  r.readAsDataURL(file);
+}
+function removePhoto(i) {
+  photos.splice(i,1); renderPhotos();
+  if (!photos.length) { document.getElementById('photos').checked=false; document.getElementById('photosLabel').classList.remove('sel'); }
+}
+function renderPhotos() {
+  const wrap = document.getElementById('photoGridWrap');
+  const thumbs = document.getElementById('photoThumbs');
+  const count = document.getElementById('photoCount');
+  count.textContent = photos.length;
+  wrap.style.display = photos.length ? 'block' : 'none';
+  thumbs.innerHTML = photos.map((p,i) => `
+    <div class="photo-thumb" onclick="openPhoto(${i})">
+      <img src="${p.url}" alt="">
+      <button class="photo-del" onclick="event.stopPropagation();removePhoto(${i})">×</button>
+      <div class="photo-name">${p.name}</div>
+    </div>`).join('');
+}
+function openPhoto(idx) {
+  const p = photos[idx];
+  const ov = document.createElement('div');
+  ov.className = 'viewer-overlay';
+  ov.onclick = () => ov.remove();
+  ov.innerHTML = `
+    <img class="viewer-img" src="${p.url}" onclick="event.stopPropagation()">
+    <div class="viewer-name">${p.name}</div>
+    <div class="viewer-btns" onclick="event.stopPropagation()">
+      ${idx>0?`<button class="viewer-btn" onclick="ov.remove();openPhoto(${idx-1})">←</button>`:''}
+      <button class="viewer-btn del" onclick="removePhoto(${idx});ov.remove()">🗑</button>
+      ${idx<photos.length-1?`<button class="viewer-btn" onclick="ov.remove();openPhoto(${idx+1})">→</button>`:''}
+      <button class="viewer-btn" onclick="ov.remove()">✕</button>
+    </div>`;
+  document.body.appendChild(ov);
+}
+
+// ===================== FORM DATA =====================
+function getFormData() {
+  const d = document.getElementById('date').value;
+  return {
+    hall: document.getElementById('hall').value,
+    stand: document.getElementById('stand').value,
+    event: document.getElementById('event').value,
+    date: d ? new Date(d+'T12:00:00').toLocaleDateString('es-ES') : '',
+    hour: document.getElementById('hour').value,
+    company: document.getElementById('company').value,
+    vat: document.getElementById('vat').value,
+    client_email: document.getElementById('clientEmail').value,
+    phone: document.getElementById('phone').value,
+    driver_name: document.getElementById('driverName').value,
+    photos: document.getElementById('photos').checked,
+    incident_type: (document.querySelector('input[name="incident_type"]:checked')||{}).value||'',
+    cause: (document.querySelector('input[name="cause"]:checked')||{}).value||'',
+    description: document.getElementById('description').value,
+    condition: (document.querySelector('input[name="condition"]:checked')||{}).value||'',
+    damage_description: document.getElementById('damageDescription').value,
+    approx_cost: document.getElementById('approxCost').value,
+    resolution: (document.querySelector('input[name="resolution"]:checked')||{}).value||'',
+    estimated_cost: document.getElementById('estimatedCost').value,
+    sender_email: document.getElementById('senderEmail').value,
+    recipient_email: document.getElementById('recipientEmail').value,
+    email_message: document.getElementById('emailMessage').value,
+  };
+}
+
+// ===================== SUMMARY =====================
+function buildSummary() {
+  const d = getFormData();
+  const T = TR[lang];
+  const row = (k,v) => `<div class="summary-row"><span class="summary-key">${k}</span><span class="summary-val ${v?'':'empty'}">${v||'—'}</span></div>`;
+  const badge = (txt,type) => `<span class="badge badge-${type}">${txt}</span>`;
+
+  document.getElementById('summ0').innerHTML =
+    row('Hall / Stand', [d.hall,d.stand].filter(Boolean).join(' — ') || '') +
+    row(T.lEvent, d.event) + row(T.lDate, d.date) + row(T.lHour, d.hour);
+
+  document.getElementById('summ1').innerHTML =
+    row(T.lCompany, d.company) + row(T.lVat, d.vat) +
+    row(T.lPhone, d.phone) + row(T.lClientEmail, d.client_email);
+
+  const incType = d.incident_type === 'loading' ? T.typeLoading : d.incident_type === 'positioning' ? T.typePositioning : '';
+  const cause = d.cause === 'collision' ? T.causeCollision : d.cause === 'dropped' ? T.causeDropped : '';
+  const cond = d.condition === 'functional' ? T.condFunctional : d.condition === 'total_loss' ? T.condTotalLoss : '';
+  document.getElementById('summ2').innerHTML =
+    row(T.lMoment, incType) + row(T.lCause, cause) +
+    row(T.lDescription, d.description) + row(T.lCondition, cond) +
+    row(T.lDamageDesc, d.damage_description) +
+    (d.approx_cost ? row(T.lApproxCost, d.approx_cost+'€') : '') +
+    `<div class="summary-row"><span class="summary-key">${T.lPhotos}</span><span class="summary-val">${d.photos ? badge('✓ '+T.photosAttached+' ('+photos.length+')','green') : badge('—','red')}</span></div>`;
+
+  const res = d.resolution === 'reimbursement' ? T.resReimbTitle : d.resolution === 'resa_repair' ? T.resRepairTitle : '';
+  document.getElementById('summ3').innerHTML =
+    row(T.s6head.replace('?',''), res) +
+    (d.resolution==='reimbursement' && d.estimated_cost ? row(T.lCostEstimate, d.estimated_cost+'€') : '') +
+    row(T.lSenderEmail, d.sender_email) + row(T.lRecipientEmail, d.recipient_email);
+
+  // Legal
+  const lb = document.getElementById('legalBlock');
+  lb.innerHTML = T.legal.map(c => `<p><strong>${c.t}</strong> ${c.d}</p>`).join('');
+}
+
+// ===================== STATUS =====================
+function setStatus(type, msg) {
+  const bar = document.getElementById('statusBar');
+  bar.className = 'status show '+type;
+  document.getElementById('statusSpin').style.display = type==='loading'?'block':'none';
+  document.getElementById('statusText').textContent = msg;
+}
+function hideStatus() { document.getElementById('statusBar').className = 'status'; }
+
+// ===================== SUBMIT =====================
+async function submitForm() {
+  const d = getFormData();
+  if (!d.company || !d.client_email || !d.driver_name) { setStatus('error', t('errRequired')); return; }
+  if (!d.recipient_email) { setStatus('error', t('errNoEmail')); return; }
+
+  document.getElementById('btnNext').disabled = true;
+  setStatus('loading', t('statusPreparing'));
+
+  const subject = t('emailSubject').replace('{company}',d.company).replace('{event}',d.event).replace('{date}',d.date);
+
+  const resLine = d.resolution==='reimbursement'
+    ? `💶 ${t('resReimbTitle')}: ${d.estimated_cost}€ — ${t('resReimbDesc').slice(0,80)}...`
+    : d.resolution==='resa_repair' ? `🔨 ${t('resRepairTitle')}: ${t('resRepairDesc').slice(0,80)}...` : '';
+
+  const body = [
+    lang==='en'?'Dear client,':lang==='es'?'Estimado/a cliente,':'Estimat/da client,',
+    '',
+    `📍 Hall ${d.hall} / Stand ${d.stand} — ${d.event}`,
+    `📅 ${d.date} ${d.hour}`,
+    `🏢 ${d.company}${d.vat?' ('+d.vat+')':''}`,
+    `🔧 ${t('lDriverName')}: ${d.driver_name}`,
+    `📋 ${d.description}`,
+    d.damage_description ? `⚠️ ${d.damage_description}` : '',
+    d.approx_cost ? `💰 ${t('lApproxCost')} ${d.approx_cost}€` : '',
+    resLine,
+    d.email_message ? '\n'+d.email_message : '',
+    '',
+    `📧 ${d.sender_email}`,
+    'RESA LOGISTIC — Fira Barcelona Gran Via',
+  ].filter(l=>l!=='').join('\n');
+
+  const mailto = `mailto:${d.recipient_email}?cc=${d.sender_email}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+  setStatus('success', '✓ '+t('modalDone'));
+  showModal(d, mailto, subject);
+  document.getElementById('btnNext').disabled = false;
+}
+
+function showModal(d, mailto, subject) {
+  const ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  const desc = t('modalDesc').replace('{company}',d.company).replace('{email}',d.recipient_email);
+  ov.innerHTML = `
+    <div class="modal">
+      <div class="modal-tag">${t('modalTag')}</div>
+      <div class="modal-title">${t('modalDone')}</div>
+      <div class="modal-desc">${desc}</div>
+      <div class="modal-subject">
+        <div class="modal-subject-label">${t('modalSubjectLabel')}</div>
+        <div class="modal-subject-val">${subject}</div>
+      </div>
+      <div class="modal-btns">
+        <a href="${mailto}" class="btn-primary-modal">${t('btnOpenMail')}</a>
+        <button onclick="this.closest('.modal-overlay').remove();previewReport()">${t('btnPreview')}</button>
+        <button onclick="this.closest('.modal-overlay').remove();resetForm()">${t('btnReset')}</button>
+        <button onclick="this.closest('.modal-overlay').remove()">${t('btnClose')}</button>
+      </div>
+    </div>`;
+  document.body.appendChild(ov);
+  setTimeout(() => { window.location.href = mailto; }, 1200);
+}
+
+// ===================== PREVIEW =====================
+function previewReport() {
+  const d = getFormData();
+  const T = TR[lang];
+  const chk = v => v ? '☑' : '☐';
+  const inc = d.incident_type; const cause = d.cause; const cond = d.condition; const res = d.resolution;
+  const html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Incident Report</title>
+<style>body{font-family:Arial,sans-serif;font-size:9px;max-width:800px;margin:20px auto;padding:20px;background:#f0f0f0}
+.doc{background:white;padding:28px;box-shadow:0 4px 20px rgba(0,0,0,0.15)}
+h1{font-size:15px;font-weight:bold;margin-bottom:3px}
+.sub{font-size:9px;margin-bottom:10px;color:#666}
+table{width:100%;border-collapse:collapse;margin-bottom:10px}
+td,th{border:1px solid #000;padding:4px 7px;font-size:8.5px}
+.lbl{font-weight:bold;background:#f5f5f5;width:90px}
+.section{font-size:11px;font-weight:bold;margin:8px 0 3px}
+.box{border:1px solid #000;padding:7px;min-height:25px;margin-bottom:10px;font-size:8.5px}
+.chk{margin:3px 0;font-size:8.5px}
+.foot{display:flex;justify-content:space-between;margin-top:28px;padding-top:8px;border-top:2px solid #000}
+.sig{text-align:center;width:44%}
+.sig .line{border-top:1px solid #000;margin-bottom:3px}
+.sig .name{font-weight:bold;font-size:9px}
+.print-btn{background:#D0021B;color:white;border:none;padding:8px 18px;font-size:12px;cursor:pointer;margin-bottom:16px;border-radius:3px}
+.legal{font-size:7px;color:#555;margin-top:10px;padding:8px;border:1px solid #ddd;background:#fafafa}
+.legal p{margin-bottom:3px}
+</style></head><body>
+<button class="print-btn" onclick="window.print()">🖨️ ${lang==='en'?'Print / Save as PDF':lang==='es'?'Imprimir / Guardar como PDF':'Imprimir / Desar com a PDF'}</button>
+<div class="doc">
+  <h1>${lang==='en'?'INCIDENT REPORT':lang==='es'?'INFORME DE INCIDENCIA':"INFORME D'INCIDÈNCIA"}</h1>
+  <div class="sub">FIRA BARCELONA GRAN VIA</div>
+  <table><tr>
+    <td class="lbl">Hall:</td><td>${d.hall}</td>
+    <td class="lbl">Stand:</td><td>${d.stand}</td>
+    <td class="lbl">${T.lEvent}:</td><td>${d.event}</td>
+    <td class="lbl">${T.lDate}:</td><td>${d.date}</td>
+    <td class="lbl">${T.lHour}:</td><td>${d.hour}</td>
+  </tr></table>
+  <div class="section">${T.s2head.toUpperCase()}</div>
+  <table><tr>
+    <td class="lbl">${T.lCompany}:</td><td colspan="3">${d.company}</td>
+    <td class="lbl">NIF/VAT:</td><td>${d.vat}</td>
+  </tr><tr>
+    <td class="lbl">${T.lClientEmail}:</td><td colspan="3">${d.client_email}</td>
+    <td class="lbl">${T.lPhone}:</td><td>${d.phone}</td>
+  </tr></table>
+  <div class="section">${T.s3head.toUpperCase()}</div>
+  <table><tr><td class="lbl">${T.lDriverName}:</td><td>${d.driver_name}</td></tr></table>
+  <div class="chk">${chk(d.photos)} ${T.photosConfirm}${photos.length?' ('+photos.length+')':''}</div>
+  <div class="section">${T.s4head.toUpperCase()}</div>
+  <div class="chk">${chk(inc==='loading')} ${T.typeLoading} &nbsp;&nbsp; ${chk(cause==='collision')} ${T.causeCollision}</div>
+  <div class="chk">${chk(inc==='positioning')} ${T.typePositioning} &nbsp;&nbsp; ${chk(cause==='dropped')} ${T.causeDropped}</div>
+  <div class="box">${d.description.toUpperCase()}</div>
+  <div class="section">${T.s5head.toUpperCase()}</div>
+  <div class="chk">${T.lCondition}: ${chk(cond==='functional')} ${T.condFunctional} &nbsp;&nbsp; ${chk(cond==='total_loss')} ${T.condTotalLoss}</div>
+  <div class="box">${d.damage_description}</div>
+  ${d.approx_cost?`<div class="chk"><strong>${T.lApproxCost}</strong> ${d.approx_cost} €</div>`:''}
+  <div class="section">${T.s6head.toUpperCase()}</div>
+  <div class="chk">${chk(res==='reimbursement')} <strong>${T.resReimbTitle}.</strong> ${T.resReimbDesc}</div>
+  ${res==='reimbursement'&&d.estimated_cost?`<div style="margin:4px 0 4px 18px;font-size:8.5px"><strong>${T.lCostEstimate}</strong> ${d.estimated_cost} €</div>`:''}
+  <div class="chk">${chk(res==='resa_repair')} <strong>${T.resRepairTitle}.</strong> ${T.resRepairDesc}</div>
+  <div class="legal">${T.legal.map(c=>`<p><strong>${c.t}</strong> ${c.d}</p>`).join('')}</div>
+  <div class="foot">
+    <div class="sig"><div class="line"></div><div class="name">RESA LOGISTIC</div></div>
+    <div class="sig"><div class="line"></div><div class="name">${T.s2head.toUpperCase()}</div></div>
+  </div>
+</div></body></html>`;
+  const w = window.open('','_blank');
+  w.document.write(html);
+  w.document.close();
+}
+
+// ===================== RESET =====================
+function resetForm() {
+  if (!confirm(t('confirmReset'))) return;
+  document.querySelectorAll('input:not([type=radio]):not([type=checkbox])').forEach(i => { if(i.id!=='senderEmail') i.value=''; });
+  document.querySelectorAll('textarea').forEach(t => t.value='');
+  document.querySelectorAll('input[type=radio]').forEach(r => r.checked=false);
+  document.querySelectorAll('input[type=checkbox]').forEach(c => c.checked=false);
+  document.querySelectorAll('.tile,.res-card').forEach(el => el.classList.remove('sel'));
+  document.getElementById('costRow').style.display='none';
+  photos = []; renderPhotos();
+  hideStatus();
+  goTo(0);
+}
+
+// ===================== INIT =====================
+const now = new Date();
+document.getElementById('date').value = now.toISOString().split('T')[0];
+document.getElementById('hour').value = now.toTimeString().slice(0,5);
+applyTranslations();
+</script>
+</body>
+</html>
